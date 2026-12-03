@@ -137,6 +137,7 @@
       ansible.builtin.command:
         cmd: subscription-manager refresh
       register: _es_sat_refresh
+      changed_when: true
       until: _es_sat_refresh is not failed
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"

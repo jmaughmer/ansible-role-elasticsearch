@@ -11,5 +11,5 @@ Environment="ES_KEYSTORE_PASSPHRASE_FILE={{ _es_keystore_passphrase_file }}"
 Environment="ES_TMPDIR={{ elasticsearch_tmp_dir }}"
 {% endif %}
 {% for name, value in elasticsearch_systemd_environment | dictsort %}
-Environment="{{ name }}={{ value }}"
+Environment="{{ name }}={{ value | string | replace('\\', '\\\\') | replace('"', '\\"') }}"
 {% endfor %}

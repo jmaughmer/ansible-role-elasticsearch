@@ -130,7 +130,10 @@
       loop: "{{ _es_batch_upgrades | map('extract', hostvars) | selectattr('_es_pkg_mgr', 'equalto', 'apt') | map(attribute='inventory_hostname') | list }}"
 
     - name: Rolling restart | Reinstall plugins on upgraded nodes
-      ansible.builtin.include_tasks: plugins_sync.yml
+      ansible.builtin.include_tasks:
+        file: plugins_sync.yml
+        apply:
+          tags: [elasticsearch, elasticsearch_service]
       vars:
         _es_plugin_host: "{{ _es_upgrade_host }}"
         _es_plugin_reinstall: true

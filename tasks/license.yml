@@ -33,6 +33,7 @@
       until: _es_license_current is not failed
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"
+      check_mode: false
 
     - name: License | Apply license
       ansible.builtin.uri:
@@ -54,4 +55,6 @@
           - (_es_license_update.json.license_status | default('')) == 'valid'
         fail_msg: "License was rejected: {{ _es_license_update.json | default({}) | to_json }}"
         quiet: true
-      when: _es_license_update is changed
+      when:
+        - _es_license_update is changed
+        - not ansible_check_mode

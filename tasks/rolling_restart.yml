@@ -30,9 +30,15 @@
   when: _es_roll_batches | length > 0
 
 - name: Rolling restart | Process batches
-  ansible.builtin.include_tasks: rolling_restart_batch.yml
+  ansible.builtin.include_tasks:
+    file: rolling_restart_batch.yml
+    apply:
+      tags: [elasticsearch, elasticsearch_service]
   loop: "{{ _es_roll_batches }}"
   loop_control:
     loop_var: _es_batch
     index_var: _es_batch_index
     label: "{{ _es_batch | join(', ') }}"
+  # A rolling restart cannot be orchestrated against a cluster whose nodes are
+  # still running the old files; Show plan above reports what would restart.
+  when: not ansible_check_mode

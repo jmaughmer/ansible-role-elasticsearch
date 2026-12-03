@@ -40,7 +40,10 @@ discovery.seed_hosts:
 {% endfor %}
 {% else %}
 {% for host in _es_master_eligible_hosts %}
-  - {{ ((hostvars[host].elasticsearch_discovery_address | default(host)) ~ ':' ~ elasticsearch_transport_port) | to_json }}
+{% set seed = hostvars[host].elasticsearch_discovery_address | default(host) | string %}
+{# A bare IPv6 literal needs brackets before the port, or the address is ambiguous. #}
+{% set seed = ('[' ~ seed ~ ']') if (':' in seed and not seed.startswith('[')) else seed %}
+  - {{ (seed ~ ':' ~ elasticsearch_transport_port) | to_json }}
 {% endfor %}
 {% endif %}
 {% if _es_render_initial_master_nodes | default(false) | bool %}

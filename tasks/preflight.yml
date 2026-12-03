@@ -66,7 +66,7 @@
   ansible.builtin.assert:
     that:
       - elasticsearch_elastic_password is defined
-      - elasticsearch_elastic_password | length >= 6
+      - elasticsearch_elastic_password | string | length >= 6
     fail_msg: elasticsearch_elastic_password must be defined (vaulted) and at least 6 characters.
     quiet: true
   no_log: "{{ elasticsearch_no_log }}"
@@ -77,7 +77,13 @@
     that:
       - "(elasticsearch_keystore_password | string) is not search('[\\r\\n]')"
       - "(elasticsearch_keystore_previous_password | string) is not search('[\\r\\n]')"
-    fail_msg: elasticsearch_keystore_password and elasticsearch_keystore_previous_password must not contain line breaks.
+      - >-
+        not (elasticsearch_fips_mode | bool)
+        or (elasticsearch_keystore_password | string | length) >= 14
+    fail_msg: >-
+      elasticsearch_keystore_password and elasticsearch_keystore_previous_password must not contain
+      line breaks, and elasticsearch_keystore_password must be at least 14 bytes when
+      elasticsearch_fips_mode is enabled.
     quiet: true
   no_log: "{{ elasticsearch_no_log }}"
 
@@ -146,6 +152,30 @@
       variant such as pbkdf2_stretch, because bcrypt is not FIPS approved.
     quiet: true
 
+# A string where a list is expected renders a character array through | list in
+# the templates, and a string where a mapping is expected fails in dictsort, so
+# both are rejected here rather than at Elasticsearch startup.
+- name: Preflight | Verify list and mapping variable types
+  ansible.builtin.assert:
+    that:
+      - elasticsearch_discovery_seed_hosts is sequence and elasticsearch_discovery_seed_hosts is not string
+      - elasticsearch_jvm_options is sequence and elasticsearch_jvm_options is not string
+      - elasticsearch_path_repo is sequence and elasticsearch_path_repo is not string
+      - elasticsearch_ssl_supported_protocols is sequence and elasticsearch_ssl_supported_protocols is not string
+      - elasticsearch_ssl_cipher_suites is sequence and elasticsearch_ssl_cipher_suites is not string
+      - elasticsearch_ad_urls is sequence and elasticsearch_ad_urls is not string
+      - elasticsearch_plugins is sequence and elasticsearch_plugins is not string
+      - elasticsearch_security_roles is sequence and elasticsearch_security_roles is not string
+      - elasticsearch_security_role_mappings is sequence and elasticsearch_security_role_mappings is not string
+      - elasticsearch_ingest_pipelines is sequence and elasticsearch_ingest_pipelines is not string
+      - elasticsearch_node_attributes is mapping
+      - elasticsearch_config_extra is mapping
+      - elasticsearch_keystore_entries is mapping
+      - elasticsearch_systemd_environment is mapping
+      - elasticsearch_ad_extra_settings is mapping
+    fail_msg: "List variables must be YAML lists (not strings) and dict variables must be mappings."
+    quiet: true
+
 - name: Preflight | Explain what Elasticsearch FIPS mode still needs
   ansible.builtin.debug:
     msg: >-
@@ -157,12 +187,29 @@
 
 # The traditional encrypted PEM format derives its key with MD5, which a host
 # running in FIPS mode cannot use.
+- name: Preflight | Read the private key file
+  ansible.builtin.slurp:
+    src: "{{ _es_ssl_entry.key.path }}"
+  register: _es_ssl_key_file
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when:
+    - ansible_facts['fips'] | default(false) | bool
+    - _es_ssl_entry.key.content is not defined
+    - _es_ssl_entry.key.path is defined
+  # slurp returns the key itself
+  no_log: "{{ elasticsearch_no_log }}"
+
 - name: Preflight | Verify the private key can be read in FIPS mode
   ansible.builtin.assert:
     that:
       - >-
         _es_ssl_entry.key.content is not defined
         or _es_ssl_entry.key.content is not search('Proc-Type: 4,ENCRYPTED')
+      - >-
+        _es_ssl_key_file.content is not defined
+        or (_es_ssl_key_file.content | b64decode) is not search('Proc-Type: 4,ENCRYPTED')
     fail_msg: >-
       The private key for '{{ elasticsearch_ssl_certificate_name }}' is in the traditional encrypted
       PEM format (Proc-Type: 4,ENCRYPTED), whose key derivation uses MD5, and this host runs in FIPS

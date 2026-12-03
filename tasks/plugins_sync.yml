@@ -37,6 +37,7 @@
   loop: "{{ _es_plugin_remove }}"
   delegate_to: "{{ _es_plugin_host }}"
   register: _es_plugin_removed
+  changed_when: true
 
 - name: "Plugins | Install plugins on {{ _es_plugin_host }}"
   ansible.builtin.command:

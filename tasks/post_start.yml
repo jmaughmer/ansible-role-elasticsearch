@@ -16,6 +16,8 @@
   retries: "{{ elasticsearch_api_retries }}"
   delay: "{{ elasticsearch_api_delay }}"
   run_once: true
+  # Check mode does not start or restart nodes, so there is nothing to probe.
+  when: not ansible_check_mode
 
 - name: Cluster | Verify every play host is part of the cluster
   ansible.builtin.uri:
@@ -35,6 +37,7 @@
   retries: "{{ elasticsearch_api_retries }}"
   delay: "{{ elasticsearch_api_delay }}"
   run_once: true
+  when: not ansible_check_mode
 
 # Until the elastic user has a password in the security index, each node checks
 # it against bootstrap.password in its own keystore, and keystore.yml removes
@@ -76,7 +79,12 @@
   vars:
     # keystore.yml sets it, unless a run limited by tags skipped it
     _es_keystore_cli_password: "{{ elasticsearch_keystore_password }}"
-  changed_when: true
+  register: _es_post_bootstrap_rm
+  changed_when: _es_post_bootstrap_rm.rc == 0
+  failed_when:
+    - _es_post_bootstrap_rm.rc != 0
+    - "'does not exist' not in (_es_post_bootstrap_rm.stderr | default(''))"
+  no_log: "{{ elasticsearch_no_log }}"
   when: not (_es_has_data | bool)
 
 # cluster.initial_master_nodes must not stay in the configuration once the

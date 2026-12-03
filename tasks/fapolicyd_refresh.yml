@@ -26,7 +26,7 @@
 - name: "fapolicyd | Unpack the native libraries from their jars on {{ _es_fapolicyd_host }}"
   ansible.builtin.command:
     argv: >-
-      {{ ['/usr/bin/python3', '-c', _es_native_script, hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.home,
+      {{ [_es_python, '-c', _es_native_script, hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.home,
           hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.native_dir,
           hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.native_libs | to_json] }}
   vars:

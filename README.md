@@ -60,6 +60,8 @@ roles:
 collections:
   - name: ansible.posix
     version: ">=1.5.0"
+  - name: community.general
+    version: ">=8.0.0"
 ```
 
 ```bash
@@ -134,7 +136,7 @@ Enabled-state changes and content overrides made with `subscription-manager` are
 ```
 examples/
 ├── ansible.cfg                      # SSH settings for slow links, roles/collections paths
-├── requirements.yml                 # this role + ansible.posix
+├── requirements.yml                 # this role + ansible.posix + community.general
 ├── playbook.yml
 └── inventory/
     ├── hosts.yml
@@ -164,7 +166,7 @@ mkdir -p roles && ln -s ../.. roles/elasticsearch
 - Don't set `serial` on the play. The role orchestrates restarts across the whole play itself, and preflight fails if the play is serialized.
 - Keep `any_errors_fatal: true` so a failure on one node, such as a bad certificate, stops the run before any restarts.
 
-Useful tags: `elasticsearch_config`, `elasticsearch_tls`, `elasticsearch_plugins`, `elasticsearch_security`, `elasticsearch_license`, `elasticsearch_geoip`, `elasticsearch_ingest`. The fact-gathering and preflight tasks always run.
+Useful tags: `elasticsearch` (everything the role does, in phase order), `elasticsearch_install` (package repository, package, fapolicyd trust), `elasticsearch_system` (OS tuning, SELinux), `elasticsearch_tls`, `elasticsearch_config`, `elasticsearch_keystore`, `elasticsearch_plugins`, `elasticsearch_service` (start and rolling restarts), `elasticsearch_license`, `elasticsearch_security`, `elasticsearch_geoip` (database files and downloader settings) and `elasticsearch_ingest` (pipelines). The fact-gathering and preflight tasks always run.
 
 ## Certificates: `ssl_certificates`
 
@@ -322,7 +324,7 @@ elasticsearch_security_role_mappings:
 
 The file and native realms are always configured explicitly, with orders 0 and 1, so the `elastic` user keeps working when the AD realm is added.
 
-The role stores a SHA-1 of each definition in `metadata.ansible_managed_hash`, and only sends a `PUT` when that hash changes.
+The role stores a SHA-256 of each definition in `metadata.ansible_managed_hash`, and only sends a `PUT` when that hash changes.
 
 ### GeoIP processor and ingest pipelines
 
@@ -378,7 +380,7 @@ elasticsearch_ingest_pipelines:
 - **No restart needed.** Elasticsearch watches the directory and loads, reloads and unloads files on its own. Set `elasticsearch_geoip_restart_on_change: true` to rolling-restart nodes instead.
 - **Same names as downloaded databases.** Elasticsearch uses a downloaded database over a file with the same name. To use your own `GeoLite2-City.mmdb`, `GeoLite2-Country.mmdb` or `GeoLite2-ASN.mmdb`, disable the downloader. Preflight warns when they clash.
 
-**Ingest pipelines** are managed like security roles. The role stores a SHA-1 of each definition in `_meta.ansible_managed_hash` and only sends a `PUT` when it changes. Downloader settings are applied before pipelines, so a disabled downloader never starts a download when a geoip pipeline is created.
+**Ingest pipelines** are managed like security roles. The role stores a SHA-256 of each definition in `_meta.ansible_managed_hash` and only sends a `PUT` when it changes. Downloader settings are applied before pipelines, so a disabled downloader never starts a download when a geoip pipeline is created.
 
 To check which databases each node has loaded:
 
@@ -631,8 +633,7 @@ Nothing lab-specific is in this repo beyond the fleet template name and the defa
 (9300–9302); hosts, tokens and subnets never leave the control machine. The Test Lab project's
 `molecule-labnet/` directory documents the lab itself. The three VMs get a 4 GB allocation each
 (the driver's memory/cores passthrough), and each downloads the Elasticsearch package from Elastic.
-`LAB_TEMPLATE` picks the guest release (default `template-alma9`; also `template-alma10` or
-`template-alma8`):
+`LAB_TEMPLATE` picks the guest release (default `template-alma9`; also `template-alma10`):
 
 ```bash
 molecule test                                   # AlmaLinux 9, SELinux enforcing

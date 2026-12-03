@@ -29,6 +29,7 @@
       until: _es_roles_current is not failed
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"
+      check_mode: false
 
     - name: Security | Create or update roles
       ansible.builtin.uri:
@@ -81,6 +82,7 @@
       until: _es_role_mappings_current is not failed
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"
+      check_mode: false
 
     - name: Security | Create or update role mappings
       ansible.builtin.uri:

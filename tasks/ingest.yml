@@ -23,6 +23,7 @@
       until: _es_cluster_settings is not failed
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"
+      check_mode: false
 
     # Transient settings take precedence over the persistent ones this role
     # writes, so an override would leave the cluster on another value while the
@@ -80,6 +81,7 @@
       until: _es_pipelines_current is not failed
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"
+      check_mode: false
 
     - name: Ingest | Create or update ingest pipelines
       ansible.builtin.uri:
