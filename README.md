@@ -322,7 +322,7 @@ elasticsearch_security_role_mappings:
     state: absent
 ```
 
-The file and native realms are always configured explicitly, with orders 0 and 1, so the `elastic` user keeps working when the AD realm is added.
+The file and native realms are always configured explicitly, with orders 0 and 1, so the `elastic` user keeps working when the AD realm is added. Renaming `elasticsearch_ad_realm_name` writes the new realm's bind password and removes the old realm's from the keystore, so no stale credential is left behind.
 
 The role stores a SHA-256 of each definition in `metadata.ansible_managed_hash`, and only sends a `PUT` when that hash changes.
 
@@ -613,8 +613,9 @@ default. Changing it restarts Elasticsearch, as a rolling restart.
 ## Testing
 
 [`molecule/default/`](molecule/default/) builds a three-node cluster on real KVM VMs cloned from
-the Proxmox test lab's fleet onto its isolated labnet network — SELinux enforcing, firewalld
-running, each VM with its own kernel, including cross-node transport TLS verification. Every node
+the Proxmox test lab's fleet onto its isolated labnet network — SELinux enforcing,
+firewalld managed when present (the fleet templates currently ship none), each VM with its
+own kernel, including cross-node transport TLS verification. Every node
 is master-eligible and gets its certificate from ansible-role-elastic-tls, consumed by path, as in
 a real deployment. [`prepare.yml`](molecule/default/prepare.yml) gets the VMs onto the labnet
 resolver and issues the certificates; converge is the repo's own
@@ -658,10 +659,12 @@ and an encrypted key whose passphrase goes into a password-protected keystore �
 `es-2`/`es-3` host_vars); the `side_effect.yml` checks (flagged vs batched rolling restarts,
 keystore passphrase rotation, and the security role, mapping and ingest pipeline management — the
 removed container scenario's side effect and verify stages); the 9.4.8-to-current upgrade path
-(the removed `upgrade` scenario); settings preflight must refuse without printing a secret (the
-removed `preflight` scenario); fapolicyd trust entries and `noexec` mounts (the removed
-`kvm-fapolicyd`/`kvm-noexec` libvirt scenarios); and the Ubuntu guest paths (the removed
-`kvm-ubuntu*` scenarios — the role does support Ubuntu, but the tests now run EL guests only).
+(the removed `upgrade` scenario); the firewalld tasks in `tasks/system.yml` (the fleet templates
+ship no firewalld, so they are skipped in the scenario); settings preflight must refuse without
+printing a secret (the removed `preflight` scenario); fapolicyd trust entries and `noexec` mounts
+(the removed `kvm-fapolicyd`/`kvm-noexec` libvirt scenarios); and the Ubuntu guest paths (the
+removed `kvm-ubuntu*` scenarios — the role does support Ubuntu, but the tests now run EL guests
+only).
 Satellite repositories, Active Directory and licensed deployments remain uncovered: they need the
 services themselves.
 

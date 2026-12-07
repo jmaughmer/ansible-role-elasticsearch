@@ -46,7 +46,7 @@
       retries: "{{ elasticsearch_task_retries }}"
       delay: "{{ elasticsearch_task_delay }}"
       changed_when: true
-      when: (_es_license_current.json.license.uid | default('')) != _es_license_uid
+      when: ((_es_license_current.json | default({})).license | default({})).uid | default('') != _es_license_uid
       no_log: "{{ elasticsearch_no_log }}"
 
     - name: License | Verify license was accepted

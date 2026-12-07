@@ -130,15 +130,24 @@ _es_keystore_desired: >-
                if (_es_ssl_key_passphrase | length) > 0 else {}) }}
 
 # Secrets the role may have written earlier but no longer wants: an Active
-# Directory bind password from a realm that has been disabled, or a key
-# passphrase from a private key that has been replaced with an unencrypted one.
-# Anything here that is not in the desired set is removed from the keystore.
+# Directory bind password from a realm that has been disabled or renamed, or a
+# key passphrase from a private key that has been replaced with an unencrypted
+# one. Anything here that is not in the desired set is removed from the
+# keystore.
 _es_keystore_cleanup_candidates:
   - "{{ _es_ad_bind_password_setting }}"
   - xpack.security.http.ssl.secure_key_passphrase
   - xpack.security.transport.ssl.secure_key_passphrase
+# Bind passwords of realms no longer configured (e.g. left behind when
+# elasticsearch_ad_realm_name changes). Matched against the keystore's actual
+# entries, so a rename needs no history of the old realm name.
+_es_keystore_stale_realm_passwords: >-
+  {{ _es_keystore_entries | default([], true)
+     | select('match', '^xpack[.]security[.]authc[.]realms[.]active_directory[.].+[.]secure_bind_password$')
+     | reject('in', _es_keystore_desired.keys() | list) | list }}
 _es_keystore_remove: >-
-  {{ (_es_autoconfig_keystore_entries + _es_keystore_cleanup_candidates)
+  {{ (_es_autoconfig_keystore_entries + _es_keystore_cleanup_candidates
+      + _es_keystore_stale_realm_passwords)
      | reject('in', _es_keystore_desired.keys() | list) | list }}
 
 # ---------------------------------------------------------------------------

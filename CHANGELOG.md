@@ -12,8 +12,8 @@
 - `--check` completes end to end: read-only cluster, license, security and ingest `uri` GETs execute in check mode, mutating probes and the rolling restart are skipped with the plan still shown, and the FIPS key-file slurp is read outside check mode.
 - The FIPS preflight reads the private key file when `key.path` is set and rejects an encrypted (`Proc-Type: 4,ENCRYPTED`) PEM, which Elasticsearch cannot load without a passphrase prompt.
 - Preflight type assertions for every list- and dict-typed variable, so a string where a list belongs fails at once instead of deep inside a template.
-- Keystore cleanup now removes not only security auto-configuration entries but any entry no longer desired by `elasticsearch_keystore_entries`, keeping the keystore converged.
-- `distant_nodes` seeds are bracketed automatically when they are bare IPv6 literals (`2001:db8::1` renders as `[2001:db8::1]:9300`).
+- Keystore cleanup now removes the security auto-configuration entries and any stale role-managed secret — the AD bind password of a disabled or renamed realm, the TLS key passphrases of a replaced unencrypted key — that is no longer in the desired set.
+- Auto-derived `discovery.seed_hosts` entries are bracketed automatically when they are bare IPv6 literals (`2001:db8::1` renders as `[2001:db8::1]:9300`).
 - systemd drop-in values are JSON-escaped, so backslashes and quotes in paths survive.
 - `daemon_reload` is applied when starting Elasticsearch after an offline package install.
 

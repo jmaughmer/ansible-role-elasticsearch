@@ -1,13 +1,13 @@
 ---
 - name: Service | Enable Elasticsearch service
-  ansible.builtin.systemd_service:
+  ansible.builtin.systemd:
     name: elasticsearch
     enabled: true
 
 # New and stopped nodes hold no live shards, so they are started in parallel.
 # This is also what lets a brand-new multi-node cluster bootstrap.
 - name: Service | Start Elasticsearch on nodes that are not running
-  ansible.builtin.systemd_service:
+  ansible.builtin.systemd:
     name: elasticsearch
     state: started
     daemon_reload: "{{ _es_upgraded_offline | bool }}"

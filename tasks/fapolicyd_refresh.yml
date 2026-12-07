@@ -23,10 +23,14 @@
 # library is rewritten only when the package's copy differs, and files no
 # longer wanted (other versions) are removed. Prints what the directory holds,
 # since fapolicyd-cli refuses to add an empty one.
+# The interpreter comes from the target host's own vars, not this play host's:
+# a rolling upgrade delegates here from the first play host, which may run a
+# different OS (and so a different python3 path).
 - name: "fapolicyd | Unpack the native libraries from their jars on {{ _es_fapolicyd_host }}"
   ansible.builtin.command:
     argv: >-
-      {{ [_es_python, '-c', _es_native_script, hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.home,
+      {{ [hostvars[_es_fapolicyd_host]._es_python, '-c', _es_native_script,
+          hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.home,
           hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.native_dir,
           hostvars[_es_fapolicyd_host]._es_fapolicyd_trust.native_libs | to_json] }}
   vars:

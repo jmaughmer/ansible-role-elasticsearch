@@ -70,7 +70,7 @@
       changed_when: false
 
     - name: Rolling restart | Stop Elasticsearch
-      ansible.builtin.systemd_service:
+      ansible.builtin.systemd:
         name: elasticsearch
         state: stopped
         no_block: true
@@ -158,7 +158,7 @@
         loop_var: _es_trust_host
 
     - name: Rolling restart | Start Elasticsearch
-      ansible.builtin.systemd_service:
+      ansible.builtin.systemd:
         name: elasticsearch
         state: started
         daemon_reload: "{{ (_es_batch_upgrades | length) > 0 }}"
